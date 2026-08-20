@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>輔大醫院門診請貨系統（電腦版）</title>
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#EEF1F0; --panel:#FFFFFF; --panel-alt:#F4F7F6;
+  --ink:#1D2B2A; --ink-dim:#5E6E6C;
+  --accent:#2F6F62; --accent-dark:#22534A;
+  --amber:#C98A2C; --blue:#2E5C86; --green:#2F6F62; --red:#B23A2E;
+  --line:#D7DEDB; --line-active:#AFC0BB;
+  --radius:6px;
+  --shadow: 0 1px 2px rgba(29,43,42,.06), 0 8px 24px -12px rgba(29,43,42,.18);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;min-height:100vh;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-0.01em;}
+button{font-family:inherit;cursor:pointer;}
+input,select,textarea{font-family:inherit;}
+::selection{background:var(--accent);color:#fff;}
+
+#app{max-width:1180px;margin:0 auto;padding:0 20px 80px;}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:22px 0 18px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin-bottom:28px;}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand-mark{width:46px;height:46px;border-radius:8px;background:var(--ink);color:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px;flex-shrink:0;}
+.brand-text{display:flex;flex-direction:column;line-height:1.25;}
+.brand-text strong{font-family:'Space Grotesk',sans-serif;font-size:18px;font-weight:700;}
+.brand-text span{font-size:11px;color:var(--ink-dim);letter-spacing:.04em;}
+.tabs{display:flex;gap:4px;background:var(--panel-alt);padding:4px;border-radius:9px;}
+.tab{border:none;background:transparent;padding:9px 16px;border-radius:6px;font-size:13.5px;font-weight:600;color:var(--ink-dim);transition:background .15s,color .15s;}
+.tab:hover{color:var(--ink);}
+.tab.active{background:var(--ink);color:var(--paper);}
+.device-link{font-size:12px;color:var(--ink-dim);}
+.device-link a{color:var(--accent-dark);font-weight:600;text-decoration:underline;}
+
+.view{display:none;animation:fadein .25s ease;}
+.view.active{display:block;}
+@keyframes fadein{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion: reduce){.view{animation:none;}*{transition:none !important;}}
+
+.section-head{margin-bottom:20px;}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent-dark);font-weight:600;margin-bottom:6px;}
+.section-head h2{font-size:25px;}
+.section-head p{color:var(--ink-dim);margin:6px 0 0;font-size:14px;max-width:600px;line-height:1.6;}
+
+.form-layout{display:grid;grid-template-columns:1fr 420px;gap:24px;align-items:start;}
+@media (max-width: 880px){.form-layout{grid-template-columns:1fr;}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px 22px;box-shadow:var(--shadow);}
+.panel h3{font-size:14.5px;margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-dim);margin-bottom:5px;}
+.field .req{color:var(--red);}
+.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:5px;padding:9px 11px;font-size:13.5px;background:var(--panel-alt);color:var(--ink);}
+.field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent);outline-offset:1px;}
+.field textarea{resize:vertical;min-height:64px;}
+.hint{font-size:11.5px;color:var(--ink-dim);margin-top:4px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+@media (max-width:560px){.two-col{grid-template-columns:1fr;}}
+
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:5px;font-size:13.5px;font-weight:600;transition:opacity .15s, transform .1s;}
+.btn:hover{opacity:.85;}
+.btn:active{transform:scale(.97);}
+.btn.sm{padding:6px 11px;font-size:12.5px;}
+.btn.outline{background:transparent;color:var(--ink);}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#fff;}
+.btn.danger{background:transparent;border-color:var(--red);color:var(--red);}
+.btn.danger:hover{background:var(--red);color:#fff;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn.block{width:100%;}
+
+.ticket{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:26px 26px 22px;box-shadow:var(--shadow);transform:rotate(-.4deg);
+  background-image:radial-gradient(circle at 0 50%, var(--paper) 7px, transparent 7.5px),radial-gradient(circle at 100% 50%, var(--paper) 7px, transparent 7.5px);}
+.ticket-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;}
+.ticket-code-label{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-dim);font-weight:600;}
+.ticket-code{font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:600;letter-spacing:.02em;margin-top:3px;}
+.status-pill{font-size:11.5px;font-weight:700;padding:5px 12px;border-radius:20px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;}
+.status-pill .dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+.status-received{background:#E7EDEC;color:var(--ink-dim);}
+.status-processing{background:#F6E7CC;color:var(--amber);}
+.status-shipped{background:#DCE6EE;color:var(--blue);}
+.status-completed{background:#DCEBE6;color:var(--green);}
+.status-cancelled{background:#F2DEDA;color:var(--red);}
+.tear{border-top:1px dashed var(--line);margin:16px 0;}
+
+.rail{display:flex;align-items:flex-start;padding:6px 4px 2px;}
+.rail-stage{flex:1;position:relative;text-align:center;}
+.rail-node-wrap{display:flex;align-items:center;}
+.rail-node-wrap .seg{flex:1;height:2px;background:var(--line);}
+.rail-node-wrap .seg.active{background:var(--line-active);}
+.rail-stage:first-child .rail-node-wrap .seg:first-child{visibility:hidden;}
+.rail-stage:last-child .rail-node-wrap .seg:last-child{visibility:hidden;}
+.rail-node{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);background:var(--panel);flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.rail-node.filled{border-color:transparent;color:#fff;}
+.rail-node svg{width:11px;height:11px;}
+.rail-label{font-size:11.5px;font-weight:600;margin-top:9px;}
+.rail-time{font-size:10.5px;color:var(--ink-dim);margin-top:2px;font-family:'IBM Plex Mono',monospace;}
+.cancel-stamp{display:inline-block;border:2.5px solid var(--red);color:var(--red);font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:14px;letter-spacing:.08em;padding:6px 14px;border-radius:6px;transform:rotate(-6deg);margin:6px 0 4px;}
+.item-line{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:5px 0;color:var(--ink-dim);}
+.item-line b{color:var(--ink);font-weight:500;}
+.ticket-meta{display:flex;flex-wrap:wrap;gap:16px 22px;font-size:12px;color:var(--ink-dim);margin-top:14px;}
+.ticket-meta b{color:var(--ink);font-weight:600;}
+
+.track-search{display:flex;gap:8px;max-width:480px;margin-bottom:14px;}
+.track-search input{flex:1;border:1px solid var(--line);border-radius:6px;padding:11px 13px;font-size:14px;background:var(--panel);font-family:'IBM Plex Mono',monospace;}
+.track-alt{font-size:12.5px;color:var(--ink-dim);margin-bottom:26px;}
+.track-alt a{color:var(--accent-dark);font-weight:600;cursor:pointer;text-decoration:underline;}
+.name-results{display:flex;flex-direction:column;gap:8px;max-width:520px;margin-bottom:26px;}
+.name-result-row{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 14px;font-size:13px;cursor:pointer;}
+.name-result-row:hover{border-color:var(--accent);}
+.name-result-row .tcode{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-dim);}
+.empty-state{border:1px dashed var(--line);border-radius:8px;padding:36px 24px;text-align:center;color:var(--ink-dim);font-size:13.5px;max-width:480px;}
+.empty-state strong{display:block;color:var(--ink);font-family:'Space Grotesk',sans-serif;font-size:16px;margin-bottom:6px;}
+
+.note-banner{background:var(--panel-alt);border:1px solid var(--line);border-radius:6px;padding:9px 13px;font-size:12px;color:var(--ink-dim);margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;}
+.stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:20px;}
+.stat-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px;}
+.stat-card .num{font-family:'IBM Plex Mono',monospace;font-size:21px;font-weight:600;}
+.stat-card .lbl{font-size:11px;color:var(--ink-dim);margin-top:2px;}
+.admin-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;}
+.chip{border:1px solid var(--line);background:var(--panel);padding:6px 13px;border-radius:20px;font-size:12.5px;font-weight:600;color:var(--ink-dim);}
+.chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.search-box{border:1px solid var(--line);border-radius:20px;padding:7px 14px;font-size:12.5px;background:var(--panel);min-width:220px;}
+
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+thead th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-dim);padding:11px 14px;background:var(--panel-alt);border-bottom:1px solid var(--line);}
+tbody td{padding:12px 14px;font-size:12.5px;border-bottom:1px solid var(--line);vertical-align:top;}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr.detail-row td{background:var(--panel-alt);padding:0;}
+.detail-inner{padding:14px 20px;white-space:pre-wrap;}
+.status-select{border:1px solid var(--line);border-radius:5px;padding:6px 8px;font-size:12px;background:var(--panel);font-weight:600;}
+.row-actions{display:flex;gap:6px;flex-wrap:wrap;}
+.tcode{font-family:'IBM Plex Mono',monospace;font-weight:600;}
+.subtle{color:var(--ink-dim);font-size:11px;}
+.itemspreview{max-width:280px;white-space:pre-wrap;}
+
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:11px 20px;border-radius:7px;font-size:13px;font-weight:500;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:opacity .2s, transform .2s;z-index:50;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+.loading-overlay{position:fixed;inset:0;background:var(--paper);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-weight:600;color:var(--ink-dim);z-index:99;}
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loadingOverlay">載入中…</div>
+
+<div id="app" style="display:none;">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">OPD</div>
+      <div class="brand-text">
+        <strong>輔大醫院門診請貨系統</strong>
+        <span>FJUH OPD Goods Requisition &amp; Tracking ・ 電腦版</span>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="request">提出申請</button>
+      <button class="tab" data-tab="track">進度追蹤</button>
+      <button class="tab" data-tab="admin">後台管理</button>
+    </nav>
+  </header>
+  <div class="device-link">手機使用請改開 <a href="index.html">index.html</a>（可加入主畫面，像 App 一樣使用）</div>
+  <br>
+
+  <!-- ===================== REQUEST FORM ===================== -->
+  <section class="view active" id="tab-request">
+    <div class="section-head">
+      <div class="eyebrow">Goods Requisition</div>
+      <h2>門診貨物申請單</h2>
+      <p>請填寫申請人、科別與送達地點，並列出所需貨品與數量。送出後將產生追蹤碼，可於「進度追蹤」查看目前處理進度。</p>
+    </div>
+    <div class="form-layout">
+      <div class="panel">
+        <h3>申請資訊</h3>
+        <div class="field">
+          <label for="reqName">申請人姓名 <span class="req">*</span></label>
+          <input id="reqName" type="text" placeholder="王小明">
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="reqDate">申請日期</label>
+            <input id="reqDate" type="date">
+          </div>
+          <div class="field">
+            <label for="reqDept">科別 <span class="req">*</span></label>
+            <select id="reqDept"><option value="">請選擇</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="reqDeliver">送至＿＿診間/科別 <span class="req">*</span></label>
+          <input id="reqDeliver" type="text" placeholder="例：3210兒科門診室">
+        </div>
+        <div class="field">
+          <label for="reqNote">備註</label>
+          <textarea id="reqNote" placeholder="若科別選擇「其他」，請於此說明；亦可填寫其他補充事項"></textarea>
+        </div>
+      </div>
+
+      <div class="panel" style="position:sticky;top:20px;">
+        <h3>申請項目</h3>
+        <div class="field">
+          <label for="reqItemsText">貨名(含詳細尺寸、內容物等)/數量(含單位) <span class="req">*</span></label>
+          <textarea id="reqItemsText" placeholder="例：&#10;2000cc尿袋 * 2箱&#10;導尿包 * 1箱&#10;抗污紙 * 6個" style="min-height:220px;"></textarea>
+          <div class="hint">可一行填寫一項，比照原表單格式即可。</div>
+        </div>
+        <button class="btn accent block" id="submitReqBtn">送出申請單</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TRACKING ===================== -->
+  <section class="view" id="tab-track">
+    <div class="section-head">
+      <div class="eyebrow">Order Tracking</div>
+      <h2>進度追蹤</h2>
+      <p>輸入追蹤碼、申請人姓名、科別或品項關鍵字，查詢申請進度並可自行確認是否已收到貨物。</p>
+    </div>
+    <div class="track-search">
+      <input id="trackInput" type="text" placeholder="輸入追蹤碼／姓名／科別／品項關鍵字…">
+      <button class="btn" id="trackBtn">查詢</button>
+    </div>
+    <div id="nameResults"></div>
+    <div id="trackResult"></div>
+  </section>
+
+  <!-- ===================== ADMIN ===================== -->
+  <section class="view" id="tab-admin">
+    <div class="section-head">
+      <div class="eyebrow">Back Office</div>
+      <h2>後台管理</h2>
+      <p id="adminModeHint">目前為查詢模式：所有人皆可搜尋、查看申請進度，僅管理員登入後可變更狀態。</p>
+    </div>
+    <div class="note-banner" style="flex-direction:column;align-items:stretch;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <span id="authStatusText">🔒 查詢模式（未登入）</span>
+        <div>
+          <button class="btn sm outline" id="adminLoginToggleBtn">管理員登入</button>
+          <button class="btn sm outline" id="refreshAdminBtn">重新整理</button>
+        </div>
+      </div>
+      <div id="loginForm" style="display:none;margin-top:10px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="adminUsername" type="text" placeholder="帳號" style="border:1px solid var(--line);border-radius:5px;padding:8px 10px;font-size:13px;background:var(--panel);min-width:160px;">
+          <input id="adminPassword" type="password" placeholder="密碼" style="border:1px solid var(--line);border-radius:5px;padding:8px 10px;font-size:13px;background:var(--panel);min-width:160px;">
+          <button class="btn sm accent" id="adminLoginBtn">登入</button>
+          <button class="btn sm outline" id="adminLoginCancelBtn">取消</button>
+        </div>
+      </div>
+    </div>
+    <div class="stat-row" id="statRow"></div>
+    <div class="admin-controls">
+      <div class="filter-row" id="filterRow"></div>
+      <input class="search-box" id="adminSearch" type="text" placeholder="輸入任何關鍵字：追蹤碼／申請人／科別／送至／品項／狀態…">
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>追蹤碼</th><th>申請人／科別</th><th>送至</th><th>貨名/數量</th><th>狀態</th><th>簽收</th><th>申請日期</th><th>操作</th></tr>
+        </thead>
+        <tbody id="reqTbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ===================== API (Google Sheets via Apps Script) ===================== */
+async function apiList(){
+  const res = await fetch(SCRIPT_URL + '?action=list');
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'list failed');
+  return json.data || [];
+}
+async function apiCreate(data){
+  const res = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'create', data}) });
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'create failed');
+}
+async function apiUpdate(id, patch, auth){
+  const res = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'update', id, patch, auth}) });
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'update failed');
+}
+async function apiSelfUpdate(id, patch){
+  const res = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'selfUpdate', id, patch}) });
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'update failed');
+}
+async function apiDelete(id, auth){
+  const res = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'delete', id, auth}) });
+  const json = await res.json();
+  if(!json.ok) throw new Error(json.error || 'delete failed');
+}
+async function apiLogin(username, password){
+  const res = await fetch(SCRIPT_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'login', username, password}) });
+  const json = await res.json();
+  return !!json.ok;
+}
+
+/* ===================== State ===================== */
+let state = { requests: [] };
+let currentFilter = 'all';
+let adminSearchTerm = '';
+let adminAuth = null;
+
+function getStoredAuth(){
+  try{ const raw = sessionStorage.getItem('opd_admin_auth'); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+}
+function storeAuth(auth){ try{ sessionStorage.setItem('opd_admin_auth', JSON.stringify(auth)); }catch(e){} }
+function clearStoredAuth(){ try{ sessionStorage.removeItem('opd_admin_auth'); }catch(e){} }
+function matchesKeyword(r, kwLower){
+  const hay = [
+    r.id, r.applicant, r.dept, r.deliver, r.itemsText, r.note,
+    r.issueNote, r.applyDate, STATUS_LABEL[r.status]||'', r.cancelled?'已取消':''
+  ].join(' ').toLowerCase();
+  return hay.includes(kwLower);
+}
+
+const STATUS_ORDER = ['received','processing','shipped','completed'];
+const STATUS_LABEL = { received:'已受理', processing:'備貨中', shipped:'配送中', completed:'已送達', cancelled:'已取消' };
+const STATUS_COLOR_VAR = { received:'var(--ink-dim)', processing:'var(--amber)', shipped:'var(--blue)', completed:'var(--green)', signed:'var(--accent)' };
+const RAIL_STAGES = [
+  {key:'received', label:'已受理'}, {key:'processing', label:'備貨中'},
+  {key:'shipped', label:'配送中'}, {key:'completed', label:'已送達'}, {key:'signed', label:'已簽收'}
+];
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+const DEPARTMENTS = [
+  '4100門診組','1500胸腔內科CM','2100一般外科GS','乳房外科門診BS','2200心臟血管外科CVS',
+  '3R11大腸直腸科外CRS','2300整形外科PS','2400胸腔外科CS','2500神經外科NS','3100婦產科OBGY',
+  '3210兒科PED','3500泌尿科GU','3400骨科(含運動醫學中心)','3700耳鼻喉科ENT','3600眼科Oph',
+  '3R23復健科Reh','3900疼痛/麻醉科Anes','3800皮膚科Derma','胃腸肝膽內科GI','新陳代謝科Meta',
+  '血液腫瘤科Hema','神經內科Neuro','腎臟內科Neph','外傷科暨小兒外科門診PEDS','心臟內科CV',
+  '感染科INF','放射腫瘤科RAD','其他(下方附註)'
+];
+
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(()=>t.classList.remove('show'), 2200);
+}
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+function fmtTime(iso){
+  if(!iso) return '';
+  const d = new Date(iso);
+  if(isNaN(d.getTime())) return String(iso);
+  return d.toLocaleString('zh-TW', {year:'numeric',month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+}
+function findHistoryTime(req, stage){
+  const h = (req.history||[]).find(x=>x.status===stage);
+  return h ? fmtTime(h.at) : '';
+}
+
+async function loadState(){
+  if(!SCRIPT_URL || SCRIPT_URL.indexOf('PASTE_YOUR')===0){
+    toast('尚未設定 Google 試算表連線網址，請聯繫系統管理員完成 config.js 設定');
+    state.requests = [];
+    return;
+  }
+  try{
+    state.requests = await apiList();
+  }catch(e){
+    toast('無法連線到 Google 試算表，請檢查網路或稍後再試');
+    state.requests = [];
+  }
+}
+
+/* ===================== Tabs ===================== */
+document.querySelectorAll('.tab').forEach(btn=>{
+  btn.addEventListener('click', async ()=>{
+    document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'admin'){ await loadState(); renderAdmin(); }
+  });
+});
+
+/* ===================== Request form ===================== */
+function initDeptSelect(){
+  const sel = document.getElementById('reqDept');
+  DEPARTMENTS.forEach(d=>{
+    const opt = document.createElement('option');
+    opt.value = d; opt.textContent = d;
+    sel.appendChild(opt);
+  });
+}
+document.getElementById('reqDate').valueAsDate = new Date();
+
+document.getElementById('submitReqBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('reqName').value.trim();
+  const dept = document.getElementById('reqDept').value;
+  const deliver = document.getElementById('reqDeliver').value.trim();
+  const note = document.getElementById('reqNote').value.trim();
+  const date = document.getElementById('reqDate').value;
+  const itemsText = document.getElementById('reqItemsText').value.trim();
+
+  if(!name){ toast('請填寫申請人姓名'); return; }
+  if(!dept){ toast('請選擇科別'); return; }
+  if(!deliver){ toast('請填寫送至＿＿診間/科別'); return; }
+  if(!itemsText){ toast('請填寫貨名(含詳細尺寸、內容物等)/數量(含單位)'); return; }
+
+  const nowIso = new Date().toISOString();
+  const req = {
+    applicant: name, dept, deliver, note, applyDate: date, itemsText,
+    status: 'received', cancelled: false,
+    confirmedByApplicant: false, confirmedAt: null,
+    issueFlag: false, issueNote: '', issueAt: null,
+    createdAt: nowIso, history: [{status:'received', at: nowIso}]
+  };
+  try{ await apiCreate(req); }catch(e){ toast('送出失敗，請檢查網路後重試'); return; }
+  await loadState();
+  const savedReq = state.requests.find(r=>r.applicant===name && r.itemsText===itemsText) || state.requests[0];
+
+  document.getElementById('reqName').value='';
+  document.getElementById('reqDept').value='';
+  document.getElementById('reqDeliver').value='';
+  document.getElementById('reqNote').value='';
+  document.getElementById('reqItemsText').value='';
+  document.getElementById('reqDate').valueAsDate = new Date();
+
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelector('.tab[data-tab="track"]').classList.add('active');
+  document.getElementById('tab-track').classList.add('active');
+  document.getElementById('trackInput').value = savedReq ? savedReq.id : '';
+  document.getElementById('nameResults').innerHTML = '';
+  renderTrackResult(savedReq);
+  toast('申請單已送出！');
+});
+
+/* ===================== Tracking ===================== */
+function statusPillHtml(status){ return `<span class="status-pill status-${status}"><span class="dot"></span>${STATUS_LABEL[status]}</span>`; }
+
+function renderTrackResult(req){
+  const el = document.getElementById('trackResult');
+  if(!req){
+    el.innerHTML = `<div class="empty-state"><strong>找不到此追蹤碼</strong>請確認輸入是否正確，或改用申請人姓名查詢。</div>`;
+    return;
+  }
+  const adminIdx = STATUS_ORDER.indexOf(req.status);
+  const doneArr = RAIL_STAGES.map(st=>{
+    if(req.cancelled) return false;
+    if(st.key==='signed') return !!req.confirmedByApplicant;
+    return STATUS_ORDER.indexOf(st.key) <= adminIdx;
+  });
+  const currentKey = req.cancelled ? null : (req.confirmedByApplicant ? 'signed' : req.status);
+  const railHtml = RAIL_STAGES.map((st,i)=>{
+    const done = doneArr[i];
+    const color = STATUS_COLOR_VAR[st.key];
+    const leftActive = i>0 && doneArr[i-1];
+    const rightActive = doneArr[i];
+    return `
+      <div class="rail-stage">
+        <div class="rail-node-wrap">
+          <div class="seg ${leftActive?'active':''}"></div>
+          <div class="rail-node ${done?'filled':''}" style="${done?`background:${color};`:''}">${done?CHECK_SVG:''}</div>
+          <div class="seg ${rightActive?'active':''}"></div>
+        </div>
+        <div class="rail-label" style="${st.key===currentKey ? `color:${color};` : ''}">${st.label}</div>
+        <div class="rail-time">${st.key==='signed' ? (req.confirmedAt?fmtTime(req.confirmedAt):'') : findHistoryTime(req, st.key)}</div>
+      </div>`;
+  }).join('');
+
+  const itemsHtml = `<div class="item-line" style="flex-direction:column;align-items:flex-start;"><b style="margin-bottom:4px;">貨名/數量</b><span style="white-space:pre-wrap;color:var(--ink);">${escapeHtml(req.itemsText||'')}</span></div>`;
+
+  let signBlock = '';
+  if(!req.cancelled){
+    signBlock = `
+      <div class="tear"></div>
+      <div style="font-size:12.5px;color:var(--ink-dim);margin-bottom:8px;">自行簽收（任何人皆可點選，不需登入）：</div>
+      <div style="display:flex;gap:20px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" data-toggle-confirmed="${req.id}" ${req.confirmedByApplicant?'checked':''}>
+          申請人點收${req.confirmedByApplicant ? ' ・ '+fmtTime(req.confirmedAt) : ''}
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;">
+          <input type="checkbox" data-toggle-received="${req.id}" ${req.received?'checked':''}>
+          已領取${req.received ? ' ・ '+fmtTime(req.received) : ''}
+        </label>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn outline sm" data-signissue="${req.id}">回報尚未收到</button>
+      </div>
+      <div id="issueNoteBox-${req.id}" style="display:none;margin-top:10px;">
+        <textarea id="issueNoteInput-${req.id}" placeholder="請簡述狀況，例如：尚未送達、數量不符等" style="width:100%;border:1px solid var(--line);border-radius:5px;padding:8px 10px;font-size:12.5px;min-height:56px;background:var(--panel-alt);"></textarea>
+        <button class="btn sm" style="margin-top:6px;" data-signissuesubmit="${req.id}">送出回報</button>
+      </div>
+      ${req.issueFlag ? `<div style="font-size:12.5px;color:var(--red);font-weight:600;margin-top:10px;">⚠ 已回報尚未收到貨物・${fmtTime(req.issueAt)}</div><div class="hint">後台人員將會確認並協助處理。</div>` : ''}
+    `;
+  }
+
+  el.innerHTML = `
+    <div class="ticket">
+      <div class="ticket-top">
+        <div>
+          <div class="ticket-code-label">追蹤碼 Tracking Code</div>
+          <div class="ticket-code">${req.id}</div>
+        </div>
+        ${req.cancelled ? '' : statusPillHtml(req.status)}
+      </div>
+      ${req.cancelled ? `<div class="cancel-stamp">已取消 CANCELLED</div>` : `<div class="rail">${railHtml}</div>`}
+      <div class="tear"></div>
+      ${itemsHtml}
+      <div class="tear"></div>
+      <div class="ticket-meta">
+        <div><b>申請人</b> ${escapeHtml(req.applicant)}</div>
+        <div><b>科別</b> ${escapeHtml(req.dept)}</div>
+        ${req.deliver ? `<div><b>送至</b> ${escapeHtml(req.deliver)}</div>` : ''}
+        <div><b>申請日期</b> ${escapeHtml(req.applyDate||'')}</div>
+      </div>
+      ${req.note ? `<div class="ticket-meta"><div><b>備註</b> ${escapeHtml(req.note)}</div></div>` : ''}
+      ${signBlock}
+    </div>
+  `;
+
+  const confirmChk = el.querySelector(`[data-toggle-confirmed="${req.id}"]`);
+  if(confirmChk) confirmChk.addEventListener('change', async ()=>{
+    const nowVal = confirmChk.checked;
+    req.confirmedByApplicant = nowVal; req.confirmedAt = nowVal ? new Date().toISOString() : null;
+    const patch = {confirmedByApplicant:nowVal, confirmedAt:req.confirmedAt};
+    if(nowVal && req.issueFlag){ req.issueFlag = false; patch.issueFlag = false; }
+    try{ await apiSelfUpdate(req.id, patch); toast(nowVal ? '已標記申請人點收' : '已取消點收標記'); }
+    catch(e){ toast('更新失敗，請檢查網路後重試'); }
+    renderTrackResult(req);
+  });
+  const receivedChk = el.querySelector(`[data-toggle-received="${req.id}"]`);
+  if(receivedChk) receivedChk.addEventListener('change', async ()=>{
+    const nowVal = receivedChk.checked;
+    const nowIso = nowVal ? new Date().toISOString() : '';
+    req.received = nowIso;
+    const patch = {received:nowIso};
+    if(nowVal && req.issueFlag){ req.issueFlag = false; patch.issueFlag = false; }
+    try{ await apiSelfUpdate(req.id, patch); toast(nowVal ? '已標記已領取' : '已取消領取標記'); }
+    catch(e){ toast('更新失敗，請檢查網路後重試'); }
+    renderTrackResult(req);
+  });
+  const issueBtn = el.querySelector(`[data-signissue="${req.id}"]`);
+  if(issueBtn) issueBtn.addEventListener('click', ()=>{ document.getElementById(`issueNoteBox-${req.id}`).style.display = 'block'; });
+  const issueSubmitBtn = el.querySelector(`[data-signissuesubmit="${req.id}"]`);
+  if(issueSubmitBtn) issueSubmitBtn.addEventListener('click', async ()=>{
+    req.issueFlag = true;
+    req.issueNote = document.getElementById(`issueNoteInput-${req.id}`).value.trim();
+    req.issueAt = new Date().toISOString();
+    try{ await apiSelfUpdate(req.id, {issueFlag:true, issueNote:req.issueNote, issueAt:req.issueAt}); toast('已送出回報，後台人員將協助處理'); }
+    catch(e){ toast('回報失敗，請檢查網路後重試'); }
+    renderTrackResult(req);
+  });
+}
+
+document.getElementById('trackBtn').addEventListener('click', doTrack);
+document.getElementById('trackInput').addEventListener('keydown', e=>{ if(e.key==='Enter') doTrack(); });
+async function doTrack(){
+  const kw = document.getElementById('trackInput').value.trim();
+  const box = document.getElementById('nameResults');
+  const result = document.getElementById('trackResult');
+  if(!kw){ box.innerHTML=''; result.innerHTML=''; return; }
+  result.innerHTML = '';
+  box.innerHTML = `<div class="empty-state">查詢中…</div>`;
+  await loadState();
+
+  const exact = state.requests.find(o=>o.id.toUpperCase()===kw.toUpperCase());
+  if(exact){ box.innerHTML=''; renderTrackResult(exact); return; }
+
+  const kwLower = kw.toLowerCase();
+  const matches = state.requests.filter(r=>matchesKeyword(r, kwLower));
+  if(matches.length===0){
+    box.innerHTML = `<div class="empty-state"><strong>查無符合的申請紀錄</strong>請確認追蹤碼、姓名或關鍵字是否正確。</div>`;
+    return;
+  }
+  if(matches.length===1){ box.innerHTML=''; renderTrackResult(matches[0]); return; }
+  box.innerHTML = `<div class="name-results">${matches.map(r=>`
+    <div class="name-result-row" data-goto="${r.id}">
+      <span>${escapeHtml(r.applicant)} ・ ${escapeHtml(r.dept)} ・ <span class="subtle">${fmtTime(r.createdAt)}</span></span>
+      <span class="tcode">${r.id}</span>
+    </div>`).join('')}</div>`;
+  box.querySelectorAll('[data-goto]').forEach(row=>row.addEventListener('click', ()=>{
+    box.innerHTML = '';
+    document.getElementById('trackInput').value = row.dataset.goto;
+    renderTrackResult(state.requests.find(o=>o.id===row.dataset.goto));
+  }));
+}
+
+/* ===================== Admin ===================== */
+function renderAdmin(){
+  const stats = { all: state.requests.length };
+  STATUS_ORDER.concat('cancelled').forEach(s=>{ stats[s] = state.requests.filter(r=> r.cancelled ? s==='cancelled' : r.status===s).length; });
+  document.getElementById('statRow').innerHTML = [
+    ['all','全部'], ['received','待處理'], ['processing','備貨中'], ['shipped','配送中'], ['completed','已送達'], ['cancelled','已取消']
+  ].map(([k,l])=>`<div class="stat-card"><div class="num">${stats[k]||0}</div><div class="lbl">${l}</div></div>`).join('');
+
+  const filterRow = document.getElementById('filterRow');
+  filterRow.innerHTML = [
+    ['all','全部'], ['received','待處理'], ['processing','備貨中'], ['shipped','配送中'], ['completed','已送達'], ['cancelled','已取消']
+  ].map(([k,l])=>`<button class="chip ${currentFilter===k?'active':''}" data-filter="${k}">${l}</button>`).join('');
+  filterRow.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{ currentFilter = b.dataset.filter; renderAdmin(); }));
+
+  let list = state.requests.filter(r=>{
+    if(currentFilter==='all') return true;
+    if(currentFilter==='cancelled') return r.cancelled;
+    return !r.cancelled && r.status===currentFilter;
+  });
+  if(adminSearchTerm){
+    const kw = adminSearchTerm.toLowerCase();
+    list = list.filter(r=>matchesKeyword(r, kw));
+  }
+
+  const isAdmin = !!adminAuth;
+  const tbody = document.getElementById('reqTbody');
+  if(list.length===0){
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--ink-dim);padding:26px;">尚無符合條件的申請紀錄</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(r=>{
+    const signCell = r.cancelled ? '<span class="subtle">—</span>' : `
+      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer;white-space:nowrap;"><input type="checkbox" data-toggle-confirmed="${r.id}" ${r.confirmedByApplicant?'checked':''}> 點收</label>
+      <label style="display:flex;align-items:center;gap:4px;font-size:11.5px;cursor:pointer;white-space:nowrap;margin-top:3px;"><input type="checkbox" data-toggle-received="${r.id}" ${r.received?'checked':''}> 領取</label>
+      ${r.issueFlag?'<div style="color:var(--red);font-weight:700;font-size:11px;margin-top:3px;">⚠ 回報問題</div>':''}
+    `;
+
+    const preview = (r.itemsText||'').length > 90 ? escapeHtml(r.itemsText.slice(0,90)) + '…' : escapeHtml(r.itemsText||'');
+
+    const statusCell = r.cancelled ? statusPillHtml('cancelled') : (isAdmin ? `
+          <select class="status-select" data-status="${r.id}">
+            ${STATUS_ORDER.map(s=>`<option value="${s}" ${r.status===s?'selected':''}>${STATUS_LABEL[s]}</option>`).join('')}
+          </select>` : statusPillHtml(r.status));
+
+    const actionsCell = isAdmin ? `
+        <div class="row-actions">
+          <button class="btn sm outline" data-view="${r.id}">查看</button>
+          ${!r.cancelled ? `<button class="btn sm danger" data-cancel="${r.id}">取消</button>` : ''}
+          <button class="btn sm danger" data-del="${r.id}">刪除</button>
+        </div>` : `<button class="btn sm outline" data-view="${r.id}">查看</button>`;
+
+    return `
+    <tr>
+      <td class="tcode">${r.id}</td>
+      <td>${escapeHtml(r.applicant)}<br><span class="subtle">${escapeHtml(r.dept)}</span></td>
+      <td>${escapeHtml(r.deliver||'—')}</td>
+      <td class="itemspreview">${preview}</td>
+      <td>${statusCell}</td>
+      <td>${signCell}</td>
+      <td class="subtle">${escapeHtml(r.applyDate||fmtTime(r.createdAt))}</td>
+      <td>${actionsCell}</td>
+    </tr>
+    <tr class="detail-row" id="detail-${r.id}" style="display:none;"><td colspan="8"><div class="detail-inner">
+      <div style="margin-bottom:8px;"><b>貨名/數量：</b><br>${escapeHtml(r.itemsText||'')}</div>
+      ${r.note ? `<div style="margin-bottom:8px;"><b>備註：</b> ${escapeHtml(r.note)}</div>` : ''}
+      ${r.issueFlag ? `<div><b>回報內容：</b> ${escapeHtml(r.issueNote||'（未填寫說明）')}</div>` : ''}
+    </div></td></tr>
+  `;}).join('');
+
+  tbody.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+    const row = document.getElementById('detail-'+b.dataset.view);
+    row.style.display = row.style.display==='none' ? 'table-row' : 'none';
+  }));
+
+  // 簽收核取方塊：任何人皆可操作，不需要管理員登入
+  tbody.querySelectorAll('[data-toggle-confirmed]').forEach(chk=>chk.addEventListener('change', async ()=>{
+    const req = state.requests.find(r=>r.id===chk.dataset.toggleConfirmed);
+    const nowVal = chk.checked;
+    req.confirmedByApplicant = nowVal; req.confirmedAt = nowVal ? new Date().toISOString() : null;
+    const patch = {confirmedByApplicant:nowVal, confirmedAt:req.confirmedAt};
+    if(nowVal && req.issueFlag){ req.issueFlag = false; patch.issueFlag = false; }
+    try{ await apiSelfUpdate(req.id, patch); toast(nowVal ? '已標記申請人點收' : '已取消點收標記'); }
+    catch(e){ toast('更新失敗，請檢查網路後重試'); }
+    renderAdmin();
+  }));
+  tbody.querySelectorAll('[data-toggle-received]').forEach(chk=>chk.addEventListener('change', async ()=>{
+    const req = state.requests.find(r=>r.id===chk.dataset.toggleReceived);
+    const nowVal = chk.checked;
+    const nowIso = nowVal ? new Date().toISOString() : '';
+    req.received = nowIso;
+    const patch = {received:nowIso};
+    if(nowVal && req.issueFlag){ req.issueFlag = false; patch.issueFlag = false; }
+    try{ await apiSelfUpdate(req.id, patch); toast(nowVal ? '已標記已領取' : '已取消領取標記'); }
+    catch(e){ toast('更新失敗，請檢查網路後重試'); }
+    renderAdmin();
+  }));
+
+  if(!isAdmin) return; // 未登入時不綁定狀態變更／取消／刪除等需管理員權限的事件
+
+  tbody.querySelectorAll('[data-status]').forEach(sel=>sel.addEventListener('change', async ()=>{
+    const req = state.requests.find(r=>r.id===sel.dataset.status);
+    const prevStatus = req.status;
+    req.status = sel.value;
+    req.history = req.history || [];
+    if(!req.history.find(h=>h.status===sel.value)) req.history.push({status:sel.value, at:new Date().toISOString()});
+    try{ await apiUpdate(req.id, {status:req.status, history:req.history}, adminAuth); toast('狀態已更新'); }
+    catch(e){ req.status = prevStatus; toast(e.message==='unauthorized' ? '登入已失效，請重新登入' : '更新失敗，請檢查網路後重試'); if(e.message==='unauthorized') doAdminLogout(); }
+    renderAdmin();
+  }));
+  tbody.querySelectorAll('[data-cancel]').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('確定要取消此申請嗎？')) return;
+    const req = state.requests.find(r=>r.id===b.dataset.cancel);
+    req.cancelled = true;
+    try{ await apiUpdate(req.id, {cancelled:true}, adminAuth); toast('申請已取消'); }
+    catch(e){ req.cancelled = false; toast(e.message==='unauthorized' ? '登入已失效，請重新登入' : '取消失敗，請檢查網路後重試'); if(e.message==='unauthorized') doAdminLogout(); }
+    renderAdmin();
+  }));
+  tbody.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', async ()=>{
+    if(!confirm('確定要刪除此筆申請紀錄嗎？此動作無法復原。')) return;
+    const id = b.dataset.del;
+    const backup = state.requests;
+    state.requests = state.requests.filter(r=>r.id!==id);
+    try{ await apiDelete(id, adminAuth); toast('紀錄已刪除'); }
+    catch(e){ state.requests = backup; toast(e.message==='unauthorized' ? '登入已失效，請重新登入' : '刪除失敗，請檢查網路後重試'); if(e.message==='unauthorized') doAdminLogout(); }
+    renderAdmin();
+  }));
+}
+document.getElementById('adminSearch').addEventListener('input', (e)=>{ adminSearchTerm = e.target.value.trim(); renderAdmin(); });
+document.getElementById('refreshAdminBtn').addEventListener('click', async ()=>{
+  toast('更新中…');
+  await loadState();
+  renderAdmin();
+  toast('已更新');
+});
+
+/* ===================== Admin auth ===================== */
+function updateAuthUI(){
+  const statusText = document.getElementById('authStatusText');
+  const hint = document.getElementById('adminModeHint');
+  if(adminAuth){
+    statusText.textContent = '✓ 已登入管理員（' + adminAuth.username + '）';
+    hint.textContent = '管理員模式：可變更處理狀態、標記簽收、取消或刪除申請。';
+    document.getElementById('adminLoginToggleBtn').textContent = '登出';
+  } else {
+    statusText.textContent = '🔒 查詢模式（未登入）';
+    hint.textContent = '目前為查詢模式：所有人皆可搜尋、查看申請進度，僅管理員登入後可變更狀態。';
+    document.getElementById('adminLoginToggleBtn').textContent = '管理員登入';
+  }
+}
+function doAdminLogout(){
+  adminAuth = null;
+  clearStoredAuth();
+  document.getElementById('loginForm').style.display = 'none';
+  updateAuthUI();
+  renderAdmin();
+}
+document.getElementById('adminLoginToggleBtn').addEventListener('click', ()=>{
+  if(adminAuth){ doAdminLogout(); toast('已登出'); return; }
+  const form = document.getElementById('loginForm');
+  form.style.display = form.style.display==='none' ? 'block' : 'none';
+});
+document.getElementById('adminLoginCancelBtn').addEventListener('click', ()=>{
+  document.getElementById('loginForm').style.display = 'none';
+});
+document.getElementById('adminLoginBtn').addEventListener('click', doAdminLogin);
+document.getElementById('adminPassword').addEventListener('keydown', e=>{ if(e.key==='Enter') doAdminLogin(); });
+async function doAdminLogin(){
+  const username = document.getElementById('adminUsername').value.trim();
+  const password = document.getElementById('adminPassword').value;
+  if(!username || !password){ toast('請輸入帳號與密碼'); return; }
+  try{
+    const ok = await apiLogin(username, password);
+    if(!ok){ toast('帳號或密碼錯誤'); return; }
+    adminAuth = { username, password };
+    storeAuth(adminAuth);
+    document.getElementById('loginForm').style.display = 'none';
+    document.getElementById('adminUsername').value = '';
+    document.getElementById('adminPassword').value = '';
+    updateAuthUI();
+    renderAdmin();
+    toast('登入成功');
+  }catch(e){
+    toast('登入失敗，請檢查網路後重試');
+  }
+}
+
+/* ===================== Init ===================== */
+(async function init(){
+  initDeptSelect();
+  const stored = getStoredAuth();
+  if(stored){
+    try{
+      const ok = await apiLogin(stored.username, stored.password);
+      if(ok) adminAuth = stored; else clearStoredAuth();
+    }catch(e){ /* 網路異常時先不清除，留待下次操作再驗證 */ }
+  }
+  updateAuthUI();
+  await loadState();
+  renderAdmin();
+  document.getElementById('loadingOverlay').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+})();
+</script>
+</body>
+</html>
