@@ -27,7 +27,7 @@
   --sab: env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-html,body{margin:0;padding:0;height:100%;overscroll-behavior-y:none;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--paper);}
 body{background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
 .mono{font-family:'IBM Plex Mono',monospace;}
 h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-0.01em;}
@@ -35,7 +35,7 @@ button{font-family:inherit;cursor:pointer;}
 input,select,textarea{font-family:inherit;}
 
 /* ---------- App shell ---------- */
-#appShell{display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:520px;margin:0 auto;background:var(--paper);position:relative;}
+#appShell{display:flex;flex-direction:column;width:100%;height:100vh;height:100dvh;max-width:520px;margin:0 auto;background:var(--paper);position:relative;overflow:hidden;}
 .appbar{
   flex-shrink:0;padding:calc(14px + var(--sat)) 18px 14px;background:var(--panel);
   border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;
